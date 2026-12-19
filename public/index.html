@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Automation Dashboard · Tajé Thomas AI Portfolio</title>
+  <meta name="theme-color" content="#0a0e1c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <a class="brand" href="/"><span class="mark">T</span><span>Tajé Thomas <b>AI Portfolio</b></span></a>
+      <div class="nav-right"><span class="live-pill"><i></i>Live demo</span><span class="by">Powered by Claude</span></div>
+    </nav>
+    <div class="hero-inner">
+      <div>
+        <span class="eyebrow">06 · Operations</span>
+        <h1>AI Automation <span class="grad">Dashboard</span></h1>
+        <p class="lead">Live activity from ten AI automations, with health checks and a daily summary written by Claude.</p>
+      </div>
+      <div class="hero-aside head-actions">
+        <span class="live" id="live"><i></i> Live</span>
+        <button class="btn small ghost" id="seedBtn" title="Adds sample events so the dashboard isn't empty">Add demo data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page dash">
+    <section class="kpis" id="kpis">
+      <div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div>
+      <div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div>
+      <div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div>
+      <div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div><div class="card kpi skeleton" style="height:112px"></div>
+    </section>
+
+    <section class="row">
+      <div class="card panel chart-panel">
+        <div class="panel-head"><h2>Activity, last 24 hours</h2><span class="pill info" id="chartTotal"></span></div>
+        <svg id="chart" viewBox="0 0 720 200" preserveAspectRatio="none" role="img" aria-label="Events per hour"></svg>
+        <div class="axis"><span>24h ago</span><span>12h ago</span><span>now</span></div>
+      </div>
+      <div class="card panel summary-panel">
+        <div class="panel-head"><h2><span class="spark">✦</span> AI summary</h2><button class="btn small" id="sumBtn">Summarise my day</button></div>
+        <div id="summary" class="summary muted">Click the button and Claude reads today's numbers and tells you what matters.</div>
+      </div>
+    </section>
+
+    <section class="row">
+      <div class="card panel">
+        <div class="panel-head"><h2>Automations</h2><span class="muted small">Green means the app answered its health check</span></div>
+        <div id="apps" class="apps"></div>
+      </div>
+      <div class="card panel">
+        <div class="panel-head"><h2>Live feed</h2></div>
+        <ul id="feed" class="feed"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span><span class="mark sm">T</span>Built by <strong>Tajé Thomas</strong> · AI automation portfolio</span><span>Powered by Claude · All demo data is fictional</span></footer>
+  <script src="app.js"></script>
+</body>
+</html>

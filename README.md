@@ -1,0 +1,59 @@
+# AI Automation Dashboard
+
+One screen that shows what the other ten apps are doing, live: conversations, bookings and booking value, leads, phone calls, documents answered, invoices read, tickets handled, review replies, meeting notes, website chatbot answers and content made. A live feed updates as events arrive, each app shows whether it is up, and one button asks Claude for a plain-English summary of the last 24 hours with suggestions.
+
+Part of Tajé Thomas's AI portfolio. Powered by Claude.
+
+**Live demo:** https://taje-automation-dashboard.vercel.app  
+**Portfolio pillar:** AI & Software Systems  
+**More of my work:** [all projects](https://github.com/tret234/Taje_P_A_Thomas_AI_Systems_Portfolio)
+
+![Screenshot](docs/screenshot.jpg)
+
+## How it works
+
+- The other apps write their events straight into the shared Postgres database when they use the same `DATABASE_URL`. If an app uses a different database, set `DASHBOARD_URL` on it and it sends events to `POST /api/events` with the shared `DASHBOARD_KEY` instead. The latest 5,000 events are kept.
+- The page checks for new events every 5 seconds while it's open (Vercel functions are short-lived, so polling replaces the old live stream).
+- Set `APP_URLS` and the dashboard checks each app's `/health` to show it as up or down.
+- "Fill with demo data" seeds a realistic day of activity so the dashboard looks alive before real traffic arrives. Set `SEED_DEMO=1` to do this on first start.
+
+This app ignores `DASHBOARD_URL` (it is the dashboard).
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env   # then add your ANTHROPIC_API_KEY
+export $(grep -v '^#' .env | xargs)   # or set the variables another way
+npm start
+```
+
+Open http://localhost:3006
+
+## Settings
+
+See `.env.example`. `ANTHROPIC_API_KEY` and `DATABASE_URL` are required.
+
+## API
+
+- `POST /api/events` {app, type, details} (header `x-api-key`)
+- `GET /api/events`, `GET /api/stats`, `GET /api/status`
+- `POST /api/summary`
+- `POST /api/demo/seed`, `POST /api/demo/clear` (clear needs the key)
+- `GET /health`
+
+## Deploy
+
+Import this repository into Vercel as a new project and leave **Root Directory** empty. Add `ANTHROPIC_API_KEY` (your Claude key) and `DATABASE_URL` (a Neon pooled connection string), then deploy. The app creates its own tables on the first visit. Optional: `CLAUDE_MODEL`, `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MIN`.
+
+## Rebuild or extend it with Claude Code
+
+`CLAUDE_CODE_PROMPT.md` has the prompt that describes this app, ready to paste into Claude Code.
+
+## Built with
+
+| | |
+|---|---|
+| **Languages** | JavaScript, HTML, CSS, SQL |
+| **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, SVG charts, health checks, polling every 5 seconds |
+| **Architecture** | Ten apps report events → Neon Postgres (activity) → Express 5 API on Vercel Functions totals and hourly counts → browser polls every 5 seconds and draws SVG charts → health checks ping each app → Claude writes the 24-hour summary |
