@@ -177,6 +177,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '20kb' }));
 app.use(express.static(path.join(__dirname, 'public'))); // local only: on Vercel, public/ is served by the CDN
+app.get('/api/ai-status', (req, res) => res.json({ ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
 app.use('/api', (req, res, next) => { seedIfEmpty().then(() => next(), next); });
 
 app.post('/api/events', rateLimit({ max: 600, windowMs: 60_000 }), async (req, res, next) => {
