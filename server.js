@@ -250,6 +250,7 @@ app.post('/api/demo/clear', async (req, res, next) => {
 });
 
 app.get('/health', (req, res) => res.json({ ok: true, app: 'automation-dashboard' }));
+app.use(require('./lib/pages').notFound);
 app.use(errorHandler);
 
 // On Vercel the exported app is the function. Locally, `npm start` listens on PORT.
