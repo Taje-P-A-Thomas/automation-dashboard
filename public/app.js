@@ -35,19 +35,20 @@ function describe(e) {
 }
 
 function renderKpis(t) {
+  // Every tile counts the last 24 hours.
   const tiles = [
     ['Events (24h)', t.events24h, 'across all automations'],
-    ['Bookings', t.bookings, 'WhatsApp + phone'],
-    ['Leads', t.leads, 'chatbot + WhatsApp'],
-    ['Tickets drafted', t.ticketsAnalyzed, 'support copilot'],
-    ['Doc answers', t.docQuestions, 'docs chat'],
-    ['Content pieces', t.contentPieces, 'content engine'],
-    ['Calls answered', t.calls ?? 0, `${t.messagesTaken ?? 0} messages taken`],
-    ['Invoices read', t.documentsRead ?? 0, `${t.lineItems ?? 0} line items`],
-    ['Review replies', t.reviewReplies ?? 0, `${t.reviewsPosted ?? 0} posted`],
-    ['Meetings summarized', t.meetings ?? 0, `${t.actionItems ?? 0} action items`],
-    ['Website bot answers', t.botAnswers ?? 0, `${t.botsBuilt ?? 0} bots built`],
-    ['Booking value', Math.round(t.bookingValueJmd), 'JMD, WhatsApp + phone'],
+    ['Bookings (24h)', t.bookings, 'WhatsApp + phone'],
+    ['Leads (24h)', t.leads, 'chatbot + WhatsApp'],
+    ['Tickets drafted (24h)', t.ticketsAnalyzed, 'support copilot'],
+    ['Doc answers (24h)', t.docQuestions, 'docs chat'],
+    ['Content pieces (24h)', t.contentPieces, 'content engine'],
+    ['Calls answered (24h)', t.calls ?? 0, `${t.messagesTaken ?? 0} messages taken`],
+    ['Invoices read (24h)', t.documentsRead ?? 0, `${t.lineItems ?? 0} line items`],
+    ['Review replies (24h)', t.reviewReplies ?? 0, `${t.reviewsPosted ?? 0} posted`],
+    ['Meetings summarized (24h)', t.meetings ?? 0, `${t.actionItems ?? 0} action items`],
+    ['Website bot answers (24h)', t.botAnswers ?? 0, `${t.botsBuilt ?? 0} bots built`],
+    ['Booking value (24h)', Math.round(t.bookingValueJmd), 'JMD, WhatsApp + phone'],
   ];
   $('kpis').innerHTML = tiles.map(([label, n, sub]) => `<div class="card kpi"><div class="label">${label}</div><b>${Number(n).toLocaleString()}</b><div class="sub">${sub}</div></div>`).join('');
 }
@@ -73,8 +74,8 @@ function renderApps(byApp) {
     const title = st?.configured ? (st.up ? `Online (${st.ms} ms)` : 'Not responding') : 'Health check not set up (APP_URLS)';
     return `<div class="app">
       <div class="app-head"><strong>${meta.icon} ${esc(meta.name)}</strong><span class="dot ${dot}" title="${esc(title)}"></span></div>
-      <div><b>${a.last24h}</b> <span class="muted small">events today · ${a.total} all time</span></div>
-      <div class="types">${Object.entries(a.byType).map(([t, n]) => `<span class="pill">${esc(LABELS[t] || t)}: ${n}</span>`).join('') || '<span class="muted small">No activity yet</span>'}</div>
+      <div><b>${a.last24h}</b> <span class="muted small">in the last 24 hours · ${a.total} all time</span></div>
+      <div class="types">${Object.entries(a.byType).map(([t, n]) => `<span class="pill">${esc(LABELS[t] || t)}: ${n}</span>`).join('') || `<span class="muted small">${a.total ? 'No activity in the last 24 hours' : 'No activity yet'}</span>`}</div>
       <div class="muted small">${a.lastAt ? `Last activity ${ago(a.lastAt)}` : ''}</div>
     </div>`;
   }).join('');

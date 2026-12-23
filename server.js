@@ -4,7 +4,8 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
-const { MODEL, getClient, textOf, errorHandler } = require('./lib/claude');
+const { MODEL, getClient, textOf, errorHandler, useDemo, aiStatus, isLive } = require('./lib/claude');
+useDemo(require('./demo'));
 const { query, tx } = require('./lib/store');
 const { rateLimit } = require('./lib/ratelimit');
 const { saveEvent } = require('./lib/dashboard');
@@ -160,10 +161,12 @@ function seedDemo(c, n = 60) {
   );
 }
 
-// SEED_DEMO=1: fill an empty dashboard with a day of sample activity, once, on the first request.
+// SEED_DEMO=1 (or sample mode, when there's no Claude API key): fill an empty dashboard with a day
+// of sample activity, once, on the first request, so a first visit never lands on empty panels.
+// The advisory lock keeps several instances from seeding at the same time.
 let seedChecked = false;
 async function seedIfEmpty() {
-  if (seedChecked || process.env.SEED_DEMO !== '1') return;
+  if (seedChecked || (process.env.SEED_DEMO !== '1' && (isLive() || process.env.SEED_DEMO === '0'))) return;
   await tx(async (c) => {
     await c.query("SELECT pg_advisory_xact_lock(hashtext('aip_dashboard_seed'))");
     const { rows } = await c.query(`SELECT 1 ${EVENTS} LIMIT 1`);
@@ -177,7 +180,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '20kb' }));
 app.use(express.static(path.join(__dirname, 'public'))); // local only: on Vercel, public/ is served by the CDN
-app.get('/api/ai-status', (req, res) => res.json({ ai: Boolean(process.env.ANTHROPIC_API_KEY) }));
+app.get('/api/ai-status', (req, res) => res.json(aiStatus()));
 app.use('/api', (req, res, next) => { seedIfEmpty().then(() => next(), next); });
 
 app.post('/api/events', rateLimit({ max: 600, windowMs: 60_000 }), async (req, res, next) => {
