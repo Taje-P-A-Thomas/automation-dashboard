@@ -1,16 +1,44 @@
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ago = (iso) => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+const esc = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+const ago = (iso) => {
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1
+    ? 'just now'
+    : m < 60
+      ? `${m}m ago`
+      : m < 1440
+        ? `${Math.round(m / 60)}h ago`
+        : `${Math.round(m / 1440)}d ago`;
+};
 let APPS = {};
 
 const LABELS = {
-  chat: 'New conversation', booking: 'Appointment booked', cancellation: 'Booking cancelled', lead: 'New lead captured',
-  handoff: 'Handed to a human', doc_question: 'Document question answered', doc_uploaded: 'Document uploaded',
-  ticket_analyzed: 'Ticket triaged and drafted', reply_refined: 'Reply refined', lead_won: 'Lead marked won',
-  content_generated: 'Content pack written', calendar_generated: '7-day calendar planned', content_rewritten: 'Post rewritten',
-  call: 'Phone call started', call_completed: 'Phone call handled', message: 'Message taken for the owner',
-  document_extracted: 'Invoice or receipt read', review_reply: 'Review reply drafted', review_posted: 'Review reply posted',
-  meeting_summarized: 'Meeting summarized', bot_built: 'Website chatbot built', bot_chat: 'Website visitor answered',
+  chat: 'New conversation',
+  booking: 'Appointment booked',
+  cancellation: 'Booking cancelled',
+  lead: 'New lead captured',
+  handoff: 'Handed to a human',
+  doc_question: 'Document question answered',
+  doc_uploaded: 'Document uploaded',
+  ticket_analyzed: 'Ticket triaged and drafted',
+  reply_refined: 'Reply refined',
+  lead_won: 'Lead marked won',
+  content_generated: 'Content pack written',
+  calendar_generated: '7-day calendar planned',
+  content_rewritten: 'Post rewritten',
+  call: 'Phone call started',
+  call_completed: 'Phone call handled',
+  message: 'Message taken for the owner',
+  document_extracted: 'Invoice or receipt read',
+  review_reply: 'Review reply drafted',
+  review_posted: 'Review reply posted',
+  meeting_summarized: 'Meeting summarized',
+  bot_built: 'Website chatbot built',
+  bot_chat: 'Website visitor answered',
 };
 function describe(e) {
   const d = e.details || {};
@@ -50,35 +78,53 @@ function renderKpis(t) {
     ['Website bot answers (24h)', t.botAnswers ?? 0, `${t.botsBuilt ?? 0} bots built`],
     ['Booking value (24h)', Math.round(t.bookingValueJmd), 'JMD, WhatsApp + phone'],
   ];
-  $('kpis').innerHTML = tiles.map(([label, n, sub]) => `<div class="card kpi"><div class="label">${label}</div><b>${Number(n).toLocaleString()}</b><div class="sub">${sub}</div></div>`).join('');
+  $('kpis').innerHTML = tiles
+    .map(
+      ([label, n, sub]) =>
+        `<div class="card kpi"><div class="label">${label}</div><b>${Number(n).toLocaleString()}</b><div class="sub">${sub}</div></div>`,
+    )
+    .join('');
 }
 
 function renderChart(hourly) {
   const svg = $('chart');
   const max = Math.max(1, ...hourly.map((h) => h.count));
   const w = 720 / hourly.length;
-  svg.innerHTML = hourly.map((h, i) => {
-    const bh = Math.max(h.count ? 3 : 0, (h.count / max) * 186);
-    const label = `${new Date(`${h.hour}:00:00Z`).toLocaleTimeString([], { hour: 'numeric' })}: ${h.count} events`;
-    return `<rect x="${i * w + 3}" y="${200 - bh}" width="${w - 6}" height="${bh}" rx="3"><title>${esc(label)}</title></rect>`;
-  }).join('');
+  svg.innerHTML = hourly
+    .map((h, i) => {
+      const bh = Math.max(h.count ? 3 : 0, (h.count / max) * 186);
+      const label = `${new Date(`${h.hour}:00:00Z`).toLocaleTimeString([], { hour: 'numeric' })}: ${h.count} events`;
+      return `<rect x="${i * w + 3}" y="${200 - bh}" width="${w - 6}" height="${bh}" rx="3"><title>${esc(label)}</title></rect>`;
+    })
+    .join('');
   $('chartTotal').textContent = `${hourly.reduce((s, h) => s + h.count, 0)} events`;
 }
 
 let status = {};
 function renderApps(byApp) {
-  $('apps').innerHTML = Object.entries(APPS).map(([id, meta]) => {
-    const a = byApp[id] || { total: 0, last24h: 0, byType: {}, lastAt: null };
-    const st = status[id];
-    const dot = st?.configured ? (st.up ? 'up' : 'down') : '';
-    const title = st?.configured ? (st.up ? `Online (${st.ms} ms)` : 'Not responding') : 'Health check not set up (APP_URLS)';
-    return `<div class="app">
+  $('apps').innerHTML = Object.entries(APPS)
+    .map(([id, meta]) => {
+      const a = byApp[id] || { total: 0, last24h: 0, byType: {}, lastAt: null };
+      const st = status[id];
+      const dot = st?.configured ? (st.up ? 'up' : 'down') : '';
+      const title = st?.configured
+        ? st.up
+          ? `Online (${st.ms} ms)`
+          : 'Not responding'
+        : 'Health check not set up (APP_URLS)';
+      return `<div class="app">
       <div class="app-head"><strong>${meta.icon} ${esc(meta.name)}</strong><span class="dot ${dot}" title="${esc(title)}"></span></div>
       <div><b>${a.last24h}</b> <span class="muted small">in the last 24 hours · ${a.total} all time</span></div>
-      <div class="types">${Object.entries(a.byType).map(([t, n]) => `<span class="pill">${esc(LABELS[t] || t)}: ${n}</span>`).join('') || `<span class="muted small">${a.total ? 'No activity in the last 24 hours' : 'No activity yet'}</span>`}</div>
+      <div class="types">${
+        Object.entries(a.byType)
+          .map(([t, n]) => `<span class="pill">${esc(LABELS[t] || t)}: ${n}</span>`)
+          .join('') ||
+        `<span class="muted small">${a.total ? 'No activity in the last 24 hours' : 'No activity yet'}</span>`
+      }</div>
       <div class="muted small">${a.lastAt ? `Last activity ${ago(a.lastAt)}` : ''}</div>
     </div>`;
-  }).join('');
+    })
+    .join('');
 }
 
 function feedItem(e, isNew) {
@@ -100,15 +146,23 @@ async function loadFeed() {
   const { events } = await (await fetch('/api/events?limit=40')).json();
   shown.clear();
   events.forEach((e) => shown.add(e.id));
-  $('feed').innerHTML = events.map((e) => feedItem(e, false)).join('') || '<li class="muted">No events yet. Use the other apps, or click “Add demo data”.</li>';
+  $('feed').innerHTML =
+    events.map((e) => feedItem(e, false)).join('') ||
+    '<li class="muted">No events yet. Use the other apps, or click “Add demo data”.</li>';
 }
 async function loadStatus() {
-  try { status = (await (await fetch('/api/status')).json()).status; if (lastStats) renderApps(lastStats.byApp); } catch {}
+  try {
+    status = (await (await fetch('/api/status')).json()).status;
+    if (lastStats) renderApps(lastStats.byApp);
+  } catch {}
 }
 
 // Live updates: ask for the newest events every few seconds and add any we haven't shown yet.
 let refreshTimer = null;
-function scheduleRefresh() { clearTimeout(refreshTimer); refreshTimer = setTimeout(loadStats, 800); }
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(loadStats, 800);
+}
 async function poll() {
   try {
     const res = await fetch('/api/events?limit=20');
@@ -130,7 +184,9 @@ async function poll() {
   }
 }
 function connect() {
-  setInterval(() => { if (!document.hidden) poll(); }, 5000);
+  setInterval(() => {
+    if (!document.hidden) poll();
+  }, 5000);
   poll();
 }
 
@@ -147,15 +203,26 @@ $('sumBtn').addEventListener('click', async () => {
     $('summary').textContent = data.summary;
   } catch (e) {
     $('summary').innerHTML = `<div class="error-banner">⚠️ ${esc(e.message)}</div>`;
-  } finally { btn.disabled = false; }
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 $('seedBtn').addEventListener('click', async () => {
   const res = await fetch('/api/demo/seed', { method: 'POST' });
-  if (res.ok) { await loadStats(); await loadFeed(); }
+  if (res.ok) {
+    await loadStats();
+    await loadFeed();
+  }
 });
 
-setInterval(() => document.querySelectorAll('[data-at]').forEach((el) => { el.textContent = ago(el.dataset.at); }), 30000);
+setInterval(
+  () =>
+    document.querySelectorAll('[data-at]').forEach((el) => {
+      el.textContent = ago(el.dataset.at);
+    }),
+  30000,
+);
 setInterval(loadStats, 60000);
 setInterval(loadStatus, 60000);
 
