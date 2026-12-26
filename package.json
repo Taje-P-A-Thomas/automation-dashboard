@@ -1,5 +1,5 @@
 {
-  "name": "taje-automation-dashboard",
+  "name": "automation-dashboard",
   "version": "1.0.0",
   "private": true,
   "description": "Live dashboard for the ten other AI automations, with an AI daily summary",
