@@ -4,7 +4,7 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
-const { MODEL, getClient, textOf, errorHandler, useDemo, aiStatus, isLive } = require('./lib/claude');
+const { MODEL, getClient, textOf, errorHandler, useDemo, aiStatus } = require('./lib/claude');
 useDemo(require('./demo'));
 const { query, tx } = require('./lib/store');
 const { rateLimit } = require('./lib/ratelimit');
@@ -161,18 +161,26 @@ function seedDemo(c, n = 60) {
   );
 }
 
-// SEED_DEMO=1 (or sample mode, when there's no Claude API key): fill an empty dashboard with a day
-// of sample activity, once, on the first request, so a first visit never lands on empty panels.
-// The advisory lock keeps several instances from seeding at the same time.
-let seedChecked = false;
+// Visitors always land on a full day of activity: a baseline of sample events (details.demo = true)
+// is kept topped up across the last 24 hours, and real events from the other apps arrive on top.
+// Sample events older than two days are removed, so the feed resets itself every day.
+// SEED_DEMO=0 (or SAMPLE_DATA=0) turns this off. The advisory lock keeps instances from seeding together.
+const DEMO_BASELINE = 60;
+let lastTopUp = 0;
 async function seedIfEmpty() {
-  if (seedChecked || (process.env.SEED_DEMO !== '1' && (isLive() || process.env.SEED_DEMO === '0'))) return;
-  await tx(async (c) => {
-    await c.query("SELECT pg_advisory_xact_lock(hashtext('aip_dashboard_seed'))");
-    const { rows } = await c.query(`SELECT 1 ${EVENTS} LIMIT 1`);
-    if (!rows.length) await seedDemo(c);
-  });
-  seedChecked = true;
+  if (process.env.SEED_DEMO === '0' || (process.env.SAMPLE_DATA === '0' && process.env.SEED_DEMO !== '1')) return;
+  if (Date.now() - lastTopUp < 10 * 60e3) return;
+  lastTopUp = Date.now();
+  try {
+    await tx(async (c) => {
+      await c.query("SELECT pg_advisory_xact_lock(hashtext('aip_dashboard_seed'))");
+      const dayAgo = new Date(Date.now() - 24 * 3600e3).toISOString();
+      await c.query(`DELETE ${EVENTS} AND data->'details'->>'demo' = 'true' AND data->>'at' < $1`, [new Date(Date.now() - 48 * 3600e3).toISOString()]);
+      const { rows } = await c.query(`SELECT count(*)::int AS n ${EVENTS} AND data->'details'->>'demo' = 'true' AND data->>'at' >= $1`, [dayAgo]);
+      const missing = DEMO_BASELINE - rows[0].n;
+      if (missing >= 10) await seedDemo(c, missing);
+    });
+  } catch (e) { lastTopUp = 0; throw e; }
 }
 
 // ---------- HTTP ----------

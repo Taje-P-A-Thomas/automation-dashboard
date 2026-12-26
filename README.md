@@ -15,9 +15,10 @@ Part of Tajé Thomas's AI portfolio. Powered by Claude.
 - The other apps write their events straight into the shared Postgres database when they use the same `DATABASE_URL`. If an app uses a different database, set `DASHBOARD_URL` on it and it sends events to `POST /api/events` with the shared `DASHBOARD_KEY` instead. The latest 5,000 events are kept.
 - The page checks for new events every 5 seconds while it's open (Vercel functions are short-lived, so polling replaces the old live stream).
 - Set `APP_URLS` and the dashboard checks each app's `/health` to show it as up or down.
-- "Fill with demo data" seeds a realistic day of activity so the dashboard looks alive before real traffic arrives. Set `SEED_DEMO=1` to do this on first start.
+- "Fill with demo data" seeds a realistic day of activity so the dashboard looks alive before real traffic arrives. It is on by default (a day of sample events kept topped up); `SEED_DEMO=0` turns it off.
 
 This app ignores `DASHBOARD_URL` (it is the dashboard).
+- Visitors always land on a full day of activity: a baseline of sample events is kept topped up across the last 24 hours, real events from the other apps arrive on top, and sample events older than two days are removed.
 
 ## Demo mode and shared interface
 
