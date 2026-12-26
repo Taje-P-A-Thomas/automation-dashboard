@@ -1,5 +1,7 @@
 # AI Automation Dashboard
 
+![CI](https://github.com/Taje-P-A-Thomas/automation-dashboard/actions/workflows/ci.yml/badge.svg)
+
 One screen that shows what the other ten apps are doing, live: conversations, bookings and booking value, leads, phone calls, documents answered, invoices read, tickets handled, review replies, meeting notes, website chatbot answers and content made. A live feed updates as events arrive, each app shows whether it is up, and one button asks Claude for a plain-English summary of the last 24 hours with suggestions.
 
 Part of Tajé Thomas's AI portfolio. Powered by Claude.
@@ -68,3 +70,8 @@ Import this repository into Vercel as a new project and leave **Root Directory**
 | **Languages** | JavaScript, HTML, CSS, SQL |
 | **Tools** | Node.js 24, Express 5, Anthropic SDK (Claude API), Neon Postgres (pg), Vercel Functions, SVG charts, health checks, polling every 5 seconds |
 | **Architecture** | Ten apps report events → Neon Postgres (activity) → Express 5 API on Vercel Functions totals and hourly counts → browser polls every 5 seconds and draws SVG charts → health checks ping each app → Claude writes the 24-hour summary |
+
+## Checks
+
+- `npm run lint` and `npm run format:check`: ESLint and Prettier
+- `npm test`: unit tests, plus the end-to-end smoke test when `TEST_DATABASE_URL` points at an empty Postgres database (CI runs it on Postgres 16)
