@@ -28,7 +28,13 @@ const APPS = {
   'site-chatbot-builder': { name: 'Website Chatbot Builder', icon: '🤖' },
 };
 
+/**
+ * Activity numbers for one app on the dashboard.
+ * @typedef {{ total: number, last24h: number, byType: Record<string, number>, lastAt: string | null }} AppStats
+ */
+
 // APP_URLS="whatsapp-receptionist=https://...,docs-chat=https://..." enables the health checks.
+/** @type {Record<string, string>} */
 const APP_URLS = Object.fromEntries(
   (process.env.APP_URLS || '')
     .split(',')
@@ -38,6 +44,12 @@ const APP_URLS = Object.fromEntries(
 );
 
 // ---------- Events ----------
+/**
+ * A tidy event from what an app sent: short app and type names, an object for details, and a time
+ * within a week of now (otherwise now).
+ * @param {{ app: unknown, type: unknown, details?: JsonObject, at?: string }} input
+ * @returns {DashboardEvent}
+ */
 function makeEvent({ app, type, details = {}, at }) {
   const event = {
     id: crypto.randomUUID(),
@@ -51,6 +63,7 @@ function makeEvent({ app, type, details = {}, at }) {
   };
   return event;
 }
+/** @param {Parameters<typeof makeEvent>[0]} input */
 async function addEvent(input) {
   const event = makeEvent(input);
   await saveEvent(event);
@@ -58,7 +71,14 @@ async function addEvent(input) {
 }
 
 const EVENTS = "FROM aip_items WHERE app = 'dashboard' AND coll = 'events'";
+/**
+ * The newest events, optionally for one app.
+ * @param {number} limit
+ * @param {string} [appId]
+ * @returns {Promise<DashboardEvent[]>}
+ */
 async function recentEvents(limit, appId) {
+  /** @type {import('pg').QueryResult<{ data: DashboardEvent }>} */
   const { rows } = appId
     ? await query(`SELECT data ${EVENTS} AND data->>'app' = $2 ORDER BY data->>'at' DESC, seq DESC LIMIT $1`, [
         limit,
@@ -68,10 +88,16 @@ async function recentEvents(limit, appId) {
   return rows.map((r) => r.data);
 }
 async function countEvents() {
+  /** @type {import('pg').QueryResult<{ n: number }>} */
   const { rows } = await query(`SELECT count(*)::int AS n ${EVENTS}`);
   return rows[0].n;
 }
 
+/**
+ * Event details as a small plain object (at most 1000 characters of JSON), or {}.
+ * @param {unknown} d
+ * @returns {JsonObject}
+ */
 function safeDetails(d) {
   try {
     const s = JSON.stringify(d ?? {});
@@ -89,10 +115,15 @@ async function stats() {
   const dayAgo = now - 24 * 3600e3;
   // ISO timestamps sort as text, so the last 24 hours is a simple comparison.
   const [{ rows: recentRows }, { rows: totals }] = await Promise.all([
-    query(`SELECT data ${EVENTS} AND data->>'at' >= $1`, [new Date(dayAgo).toISOString()]),
-    query(`SELECT data->>'app' AS app, count(*)::int AS total, max(data->>'at') AS last_at ${EVENTS} GROUP BY 1`),
+    /** @type {Promise<import('pg').QueryResult<{ data: DashboardEvent }>>} */ (
+      query(`SELECT data ${EVENTS} AND data->>'at' >= $1`, [new Date(dayAgo).toISOString()])
+    ),
+    /** @type {Promise<import('pg').QueryResult<{ app: string, total: number, last_at: string }>>} */ (
+      query(`SELECT data->>'app' AS app, count(*)::int AS total, max(data->>'at') AS last_at ${EVENTS} GROUP BY 1`)
+    ),
   ]);
   const recent = recentRows.map((r) => r.data);
+  /** @type {Record<string, AppStats>} */
   const byApp = {};
   for (const id of Object.keys(APPS)) byApp[id] = { total: 0, last24h: 0, byType: {}, lastAt: null };
   for (const t of totals) {
@@ -114,7 +145,9 @@ async function stats() {
     const idx = 23 - Math.floor((now - Date.parse(e.at)) / 3600e3);
     if (idx >= 0 && idx < 24) hourly[idx].count += 1;
   }
+  /** @param {string} app @param {string} type */
   const count = (app, type) => recent.filter((e) => e.app === app && e.type === type).length;
+  /** @param {string} app @param {string} type @param {string} field */
   const sum = (app, type, field) =>
     recent.filter((e) => e.app === app && e.type === type).reduce((s, e) => s + (Number(e.details?.[field]) || 0), 0);
   const bookingValue = recent
@@ -150,6 +183,11 @@ async function stats() {
 }
 
 // ---------- Demo data ----------
+/**
+ * Add n sample events spread over the last 24 hours.
+ * @param {DbClient} c
+ * @param {number} [n]
+ */
 function seedDemo(c, n = 60) {
   /** @type {Array<[string, string, Record<string, unknown>]>} */
   const samples = [
@@ -226,6 +264,7 @@ async function seedIfEmpty() {
       await c.query(`DELETE ${EVENTS} AND data->'details'->>'demo' = 'true' AND data->>'at' < $1`, [
         new Date(Date.now() - 48 * 3600e3).toISOString(),
       ]);
+      /** @type {import('pg').QueryResult<{ n: number }>} */
       const { rows } = await c.query(
         `SELECT count(*)::int AS n ${EVENTS} AND data->'details'->>'demo' = 'true' AND data->>'at' >= $1`,
         [dayAgo],

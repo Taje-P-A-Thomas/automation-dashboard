@@ -3,6 +3,7 @@
 // a short daily summary built from the real stats and recent events in the request (the same numbers
 // Claude would see), so every figure in it matches the dashboard. See lib/claude.js (useDemo).
 
+/** @type {Record<string, string>} */
 const NAMES = {
   'whatsapp-receptionist': 'WhatsApp receptionist',
   'docs-chat': 'Docs chat',
@@ -16,18 +17,34 @@ const NAMES = {
   'site-chatbot-builder': 'Website chatbots',
 };
 
+/**
+ * Per-app numbers and recent events, as the summary prompt from server.js lists them.
+ * @typedef {{ [app: string]: { last24h: number, byType: Record<string, number> } }} PerAppStats
+ * @typedef {{ priority?: string, escalate?: boolean, found?: boolean, stars?: number, temperature?: string,
+ *   answered?: boolean }} PromptEventDetails
+ * @typedef {{ app: string, type: string, at: string, details?: PromptEventDetails }} PromptEvent
+ */
+
+/**
+ * The text of the newest message in a Claude request.
+ * @param {ClaudeRequest} body
+ */
 function userText(body) {
   const msgs = Array.isArray(body?.messages) ? body.messages : [];
   const last = msgs[msgs.length - 1];
   if (!last) return '';
   return typeof last.content === 'string'
     ? last.content
-    : (last.content || [])
-        .filter((b) => b?.type === 'text')
-        .map((b) => b.text)
-        .join('\n');
+    : (last.content || []).flatMap((b) => (b?.type === 'text' ? [b.text] : [])).join('\n');
 }
 
+/**
+ * The JSON written after `label` in the prompt (up to the `next` label), or null.
+ * @param {string} text
+ * @param {string} label
+ * @param {string} [next]
+ * @returns {unknown}
+ */
 function section(text, label, next) {
   const start = text.indexOf(`${label}\n`);
   if (start < 0) return null;
@@ -40,15 +57,19 @@ function section(text, label, next) {
   }
 }
 
+/** @param {unknown} n */
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+/** @param {unknown} n @param {string} one @param {string} [many] */
 const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${Number(n) === 1 ? one : many}`;
+/** @param {string[]} parts */
 const list = (parts) =>
   parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 
+/** @param {string} text */
 function summarise(text) {
-  const t = section(text, 'STATS (last 24h):', 'PER APP:') || {};
-  const perApp = section(text, 'PER APP:', 'RECENT EVENTS:') || {};
-  const recent = section(text, 'RECENT EVENTS:') || [];
+  const t = /** @type {Record<string, number>} */ (section(text, 'STATS (last 24h):', 'PER APP:') || {});
+  const perApp = /** @type {PerAppStats} */ (section(text, 'PER APP:', 'RECENT EVENTS:') || {});
+  const recent = /** @type {PromptEvent[]} */ (section(text, 'RECENT EVENTS:') || []);
   const total = Number(t.events24h) || 0;
   const active = Object.entries(perApp)
     .filter(([, v]) => v && v.last24h > 0)
@@ -116,7 +137,7 @@ function summarise(text) {
   const flags = [];
   const escalated = recent.filter((e) => e.app === 'support-copilot' && e.details?.escalate).length;
   const urgent = recent.filter(
-    (e) => e.app === 'support-copilot' && ['urgent', 'high'].includes(e.details?.priority),
+    (e) => e.app === 'support-copilot' && ['urgent', 'high'].includes(e.details?.priority ?? ''),
   ).length;
   const unanswered = recent.filter((e) => e.type === 'doc_question' && e.details?.found === false).length;
   const lowReviews = recent.filter((e) => e.type === 'review_reply' && Number(e.details?.stars) <= 2).length;
@@ -159,6 +180,7 @@ function summarise(text) {
 }
 
 module.exports = {
+  /** @param {ClaudeRequest} body */
   respond(body) {
     return { text: summarise(userText(body)) };
   },

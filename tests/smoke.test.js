@@ -13,8 +13,11 @@ test('exports its Express app and does not listen when VERCEL is set', () => {
 });
 
 describe('Automation dashboard', { skip: SKIP }, () => {
+  /** @type {Awaited<ReturnType<typeof setup>>} */
   let h;
+  /** @type {number} */
   let P;
+  /** @param {unknown} body @param {string} [key] */
   const send = (body, key = KEY) => req(P, '/api/events', { method: 'POST', headers: { 'x-api-key': key }, body });
   before(async () => {
     h = await setup();

@@ -1,15 +1,32 @@
 /**
- * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
- * (inputs, buttons, panels), each checked where it is used.
+ * Looks up an element of this page by id (every id used here is in the page).
  * @param {string} id
- * @returns {any}
+ * @returns {HTMLElement}
  */
-const $ = (id) => document.getElementById(id);
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+/** The same for a <button>. @param {string} id */
+const $button = (id) => /** @type {HTMLButtonElement} */ ($(id));
+/** @param {unknown} s */
 const esc = (s) =>
   String(s ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      /** @type {Record<string, string>} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        c
+      ],
   );
+/**
+ * What the dashboard API sends back (server.js).
+ * @typedef {{ id: string, app: string, type: string, at: string, details?: Record<string, unknown> }} FeedEvent
+ * @typedef {{ total: number, last24h: number, byType: Record<string, number>, lastAt: string | null }} AppStats
+ * @typedef {{ name: string, icon: string }} AppMeta
+ * @typedef {{ hour: string, count: number }} HourBucket
+ * @typedef {{ totals: Record<string, number>, byApp: Record<string, AppStats>, hourly: HourBucket[],
+ *   apps: Record<string, AppMeta> }} Stats
+ * @typedef {{ configured: boolean, up?: boolean, ms?: number, url?: string }} AppHealth
+ */
+
+/** @param {string} iso */
 const ago = (iso) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
@@ -20,8 +37,10 @@ const ago = (iso) => {
         ? `${Math.round(m / 60)}h ago`
         : `${Math.round(m / 1440)}d ago`;
 };
+/** @type {Record<string, AppMeta>} */
 let APPS = {};
 
+/** @type {Record<string, string>} */
 const LABELS = {
   chat: 'New conversation',
   booking: 'Appointment booked',
@@ -46,8 +65,10 @@ const LABELS = {
   bot_built: 'Website chatbot built',
   bot_chat: 'Website visitor answered',
 };
+/** @param {FeedEvent} e */
 function describe(e) {
   const d = e.details || {};
+  /** @type {unknown[]} */
   const extra = [];
   if (d.service) extra.push(d.service);
   if (d.value) extra.push(`JMD ${Number(d.value).toLocaleString()}`);
@@ -68,6 +89,7 @@ function describe(e) {
   return `${LABELS[e.type] || e.type.replace(/_/g, ' ')}${extra.length ? ` · ${extra.join(' · ')}` : ''}`;
 }
 
+/** @param {Record<string, number>} t */
 function renderKpis(t) {
   // Every tile counts the last 24 hours.
   const tiles = [
@@ -92,6 +114,7 @@ function renderKpis(t) {
     .join('');
 }
 
+/** @param {HourBucket[]} hourly */
 function renderChart(hourly) {
   const svg = $('chart');
   const max = Math.max(1, ...hourly.map((h) => h.count));
@@ -106,7 +129,9 @@ function renderChart(hourly) {
   $('chartTotal').textContent = `${hourly.reduce((s, h) => s + h.count, 0)} events`;
 }
 
+/** @type {Record<string, AppHealth>} */
 let status = {};
+/** @param {Record<string, AppStats>} byApp */
 function renderApps(byApp) {
   $('apps').innerHTML = Object.entries(APPS)
     .map(([id, meta]) => {
@@ -133,13 +158,19 @@ function renderApps(byApp) {
     .join('');
 }
 
+/**
+ * @param {FeedEvent} e
+ * @param {boolean} isNew
+ */
 function feedItem(e, isNew) {
   const meta = APPS[e.app] || { icon: '•', name: e.app };
   return `<li class="${isNew ? 'new' : ''}"><span class="icon">${meta.icon}</span><div><strong>${esc(meta.name)}</strong><div>${esc(describe(e))}</div></div><span class="when" data-at="${esc(e.at)}">${ago(e.at)}</span></li>`;
 }
 
+/** @type {Stats | null} */
 let lastStats = null;
 async function loadStats() {
+  /** @type {Stats} */
   const s = await (await fetch('/api/stats')).json();
   APPS = s.apps;
   lastStats = s;
@@ -147,8 +178,10 @@ async function loadStats() {
   renderChart(s.hourly);
   renderApps(s.byApp);
 }
+/** @type {Set<string>} */
 const shown = new Set();
 async function loadFeed() {
+  /** @type {{ events: FeedEvent[] }} */
   const { events } = await (await fetch('/api/events?limit=40')).json();
   shown.clear();
   events.forEach((e) => shown.add(e.id));
@@ -164,7 +197,8 @@ async function loadStatus() {
 }
 
 // Live updates: ask for the newest events every few seconds and add any we haven't shown yet.
-let refreshTimer = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let refreshTimer;
 function scheduleRefresh() {
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(loadStats, 800);
@@ -173,6 +207,7 @@ async function poll() {
   try {
     const res = await fetch('/api/events?limit=20');
     if (!res.ok) throw new Error();
+    /** @type {{ events: FeedEvent[] }} */
     const { events } = await res.json();
     $('live').classList.add('on');
     const fresh = events.filter((e) => !shown.has(e.id)).reverse(); // oldest first, so the newest ends on top
@@ -183,7 +218,7 @@ async function poll() {
       shown.add(e.id);
       feed.insertAdjacentHTML('afterbegin', feedItem(e, true));
     }
-    while (feed.children.length > 60) feed.lastElementChild.remove();
+    while (feed.lastElementChild && feed.children.length > 60) feed.lastElementChild.remove();
     scheduleRefresh();
   } catch {
     $('live').classList.remove('on');
@@ -196,8 +231,8 @@ function connect() {
   poll();
 }
 
-$('sumBtn').addEventListener('click', async () => {
-  const btn = $('sumBtn');
+$button('sumBtn').addEventListener('click', async () => {
+  const btn = $button('sumBtn');
   btn.disabled = true;
   $('summary').className = 'summary muted';
   $('summary').innerHTML = '<span class="spinner dark"></span> Reading today\'s activity...';
@@ -208,13 +243,13 @@ $('sumBtn').addEventListener('click', async () => {
     $('summary').className = 'summary ready';
     $('summary').textContent = data.summary;
   } catch (e) {
-    $('summary').innerHTML = `<div class="error-banner">⚠️ ${esc(e.message)}</div>`;
+    $('summary').innerHTML = `<div class="error-banner">⚠️ ${esc(/** @type {Error} */ (e).message)}</div>`;
   } finally {
     btn.disabled = false;
   }
 });
 
-$('seedBtn').addEventListener('click', async () => {
+$button('seedBtn').addEventListener('click', async () => {
   const res = await fetch('/api/demo/seed', { method: 'POST' });
   if (res.ok) {
     await loadStats();
@@ -224,8 +259,8 @@ $('seedBtn').addEventListener('click', async () => {
 
 setInterval(
   () =>
-    document.querySelectorAll('[data-at]').forEach((/** @type {HTMLElement} */ el) => {
-      el.textContent = ago(el.dataset.at);
+    document.querySelectorAll('[data-at]').forEach((el) => {
+      el.textContent = ago(String(/** @type {HTMLElement} */ (el).dataset.at));
     }),
   30000,
 );
