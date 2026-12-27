@@ -151,6 +151,7 @@ async function stats() {
 
 // ---------- Demo data ----------
 function seedDemo(c, n = 60) {
+  /** @type {Array<[string, string, Record<string, unknown>]>} */
   const samples = [
     ['whatsapp-receptionist', 'chat', {}],
     ['whatsapp-receptionist', 'booking', { service: 'Skin fade', value: 2500 }],

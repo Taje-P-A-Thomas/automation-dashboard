@@ -1,3 +1,9 @@
+/**
+ * Looks up an element by id. Returns `any` on purpose: the page uses many kinds of element
+ * (inputs, buttons, panels), each checked where it is used.
+ * @param {string} id
+ * @returns {any}
+ */
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s ?? '').replace(
@@ -5,7 +11,7 @@ const esc = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 const ago = (iso) => {
-  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
   return m < 1
     ? 'just now'
     : m < 60
@@ -218,7 +224,7 @@ $('seedBtn').addEventListener('click', async () => {
 
 setInterval(
   () =>
-    document.querySelectorAll('[data-at]').forEach((el) => {
+    document.querySelectorAll('[data-at]').forEach((/** @type {HTMLElement} */ el) => {
       el.textContent = ago(el.dataset.at);
     }),
   30000,
