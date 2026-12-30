@@ -257,6 +257,28 @@ $button('seedBtn').addEventListener('click', async () => {
   }
 });
 
+// The owner (signed in with an OWNER_EMAILS address) can clear the feed; nobody else sees the button.
+const clearBtn = $button('clearBtn');
+window.aipAccount?.ready.then((a) => {
+  clearBtn.hidden = a?.role !== 'owner';
+});
+clearBtn.addEventListener('click', async () => {
+  if (!confirm('Remove every event from the dashboard? This can’t be undone.')) return;
+  clearBtn.disabled = true;
+  try {
+    const res = await fetch('/api/demo/clear', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not clear the events.');
+    window.uiToast('All events cleared.', 'ok');
+    await loadStats();
+    await loadFeed();
+  } catch (e) {
+    window.uiToast(/** @type {Error} */ (e).message, 'bad');
+  } finally {
+    clearBtn.disabled = false;
+  }
+});
+
 setInterval(
   () =>
     document.querySelectorAll('[data-at]').forEach((el) => {

@@ -8,6 +8,8 @@ const { MODEL, getClient, textOf, errorHandler, useDemo, aiStatus } = require('.
 useDemo(require('./demo'));
 const { query, tx } = require('./lib/store');
 const { rateLimit } = require('./lib/ratelimit');
+const { accountMiddleware, accountRoutes } = require('./lib/account-routes');
+const { ownerAccess } = require('./lib/owner-access');
 const { saveEvent } = require('./lib/dashboard');
 
 const PORT = process.env.PORT || 3006;
@@ -284,6 +286,9 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '20kb' }));
 app.use(express.static(path.join(__dirname, 'public'))); // local only: on Vercel, public/ is served by the CDN
 app.get('/api/ai-status', (req, res) => res.json(aiStatus()));
+// Accounts: who is signed in (before the data, so a member's request loads their own workspace).
+app.use(accountMiddleware('automation-dashboard'));
+app.use('/api/account', accountRoutes('automation-dashboard'));
 app.use('/api', (req, res, next) => {
   seedIfEmpty().then(() => next(), next);
 });
@@ -370,11 +375,15 @@ app.post('/api/demo/seed', rateLimit({ max: 20 }), async (req, res, next) => {
     return next(e);
   }
 });
+// Clearing needs the dashboard key (x-api-key) or the owner's sign-in (OWNER_EMAILS); the demo account can't.
 app.post('/api/demo/clear', async (req, res, next) => {
   try {
     if (process.env.ALLOW_DEMO_TOOLS === 'false') return res.status(403).json({ error: 'Demo tools are turned off.' });
-    if (KEY && req.get('x-api-key') !== KEY)
-      return res.status(401).json({ error: 'Clearing needs the dashboard key (x-api-key header).' });
+    const byOwner = ownerAccess(req) === 'owner';
+    if (KEY && req.get('x-api-key') !== KEY && !byOwner)
+      return res
+        .status(401)
+        .json({ error: 'Clearing needs the owner sign-in or the dashboard key (x-api-key header).' });
     await query(`DELETE ${EVENTS}`);
     return res.json({ ok: true });
   } catch (e) {

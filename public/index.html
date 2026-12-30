@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="status.css" />
   <link rel="stylesheet" href="footer-and-access.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="account.css" />
 </head>
 <body>
   <header class="hero">
@@ -41,6 +42,7 @@
       <div class="hero-aside head-actions">
         <span class="live" id="live"><i></i> Live</span>
         <button class="btn small ghost" id="seedBtn" title="Adds sample events so the dashboard isn't empty">Add demo data</button>
+        <button class="btn small danger" id="clearBtn" type="button" hidden title="Owner only: removes every event">Clear all events</button>
       </div>
     </div>
   </header>
@@ -79,6 +81,8 @@
 
   <footer class="site-footer"><span><span class="mark sm">T</span>Built by <strong>Tajé Thomas</strong> · AI automation portfolio</span><span>Powered by Claude · All demo data is fictional</span></footer>
   <script src="ui.js" data-app="automation-dashboard"></script>
+  <script src="account.js"></script>
+  <script src="account-dialogs.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
