@@ -10,7 +10,16 @@ Part of Tajé Thomas's AI portfolio. Powered by Claude.
 **Portfolio pillar:** AI & Software Systems  
 **More of my work:** [all projects](https://github.com/Taje-P-A-Thomas?tab=repositories)
 
-![Screenshot](docs/screenshot.jpg)
+## Screenshots
+
+![Live numbers from all ten automations](docs/screenshots/home.jpg)
+_Live numbers from all ten automations._
+
+![Health checks for every app and the live feed](docs/screenshots/health.jpg)
+_Health checks for every app and the live feed._
+
+![The sign-in dialog: your own account, or the demo account in one tap](docs/screenshots/signin.jpg)
+_The sign-in dialog: your own account, or the demo account in one tap._
 
 ## How it works
 
