@@ -131,20 +131,28 @@ function renderChart(hourly) {
 
 /** @type {Record<string, AppHealth>} */
 let status = {};
+/** False until the first health check answers, so tiles say "Checking…" rather than "not set up". */
+let statusChecked = false;
+/** True when the last health check couldn't reach the server. */
+let statusFailed = false;
 /** @param {Record<string, AppStats>} byApp */
 function renderApps(byApp) {
   $('apps').innerHTML = Object.entries(APPS)
     .map(([id, meta]) => {
       const a = byApp[id] || { total: 0, last24h: 0, byType: {}, lastAt: null };
       const st = status[id];
-      const dot = st?.configured ? (st.up ? 'up' : 'down') : '';
-      const title = st?.configured
-        ? st.up
-          ? `Online (${st.ms} ms)`
-          : 'Not responding'
-        : 'Health check not set up (APP_URLS)';
+      const dot = !statusChecked ? 'checking' : st?.configured ? (st.up ? 'up' : 'down') : '';
+      const title = !statusChecked
+        ? 'Checking…'
+        : statusFailed && !st
+          ? "Couldn't check just now"
+          : st?.configured
+            ? st.up
+              ? `Online (${st.ms} ms)`
+              : 'Not responding'
+            : 'Health check not set up (APP_URLS)';
       return `<div class="app">
-      <div class="app-head"><strong>${meta.icon} ${esc(meta.name)}</strong><span class="dot ${dot}" title="${esc(title)}"></span></div>
+      <div class="app-head"><strong>${meta.icon} ${esc(meta.name)}</strong><span class="dot ${dot}" role="img" aria-label="${esc(title)}" title="${esc(title)}"></span></div>
       <div><b>${a.last24h}</b> <span class="muted small">in the last 24 hours · ${a.total} all time</span></div>
       <div class="types">${
         Object.entries(a.byType)
@@ -192,8 +200,13 @@ async function loadFeed() {
 async function loadStatus() {
   try {
     status = (await (await fetch('/api/status')).json()).status;
-    if (lastStats) renderApps(lastStats.byApp);
-  } catch {}
+    statusFailed = false;
+  } catch {
+    // Unreachable for now: say so on the tiles rather than "Checking…" forever.
+    statusFailed = true;
+  }
+  statusChecked = true;
+  if (lastStats) renderApps(lastStats.byApp);
 }
 
 // Live updates: ask for the newest events every few seconds and add any we haven't shown yet.
