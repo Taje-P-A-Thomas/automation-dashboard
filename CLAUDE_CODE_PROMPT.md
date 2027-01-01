@@ -11,7 +11,7 @@ Build a Node 20+ Express app: a live dashboard for ten other AI apps (WhatsApp r
 - Demo tools: seed a realistic day of events (SEED_DEMO=1 on first start), clear (needs the key), both can be turned off with ALLOW_DEMO_TOOLS=false.
 - Frontend (plain HTML/CSS/JS): KPI tiles, an SVG activity chart, app status cards, a live feed, and the summary button.
 - Use @anthropic-ai/sdk with ANTHROPIC_API_KEY and CLAUDE_MODEL. GET /health.
-- Footer: "Built by Tajé Thomas · AI automation portfolio".
+- Footer: "Designed and Developed by Tajé Pierre André Thomas · AI automation portfolio".
 
 Project conventions:
 - No frontend framework or build step. Static files are served from /public.

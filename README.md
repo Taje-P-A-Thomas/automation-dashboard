@@ -4,7 +4,7 @@
 
 One screen that shows what the other ten apps are doing, live: conversations, bookings and booking value, leads, phone calls, documents answered, invoices read, tickets handled, review replies, meeting notes, website chatbot answers and content made. A live feed updates as events arrive, each app shows whether it is up, and one button asks Claude for a plain-English summary of the last 24 hours with suggestions.
 
-Part of Tajé Thomas's AI portfolio. Powered by Claude.
+Part of Tajé Thomas's AI portfolio. Designed and Developed by Tajé Pierre André Thomas. Powered by Claude.
 
 **Live demo:** https://taje-automation-dashboard.vercel.app  
 **Portfolio pillar:** AI & Software Systems  
